@@ -1,0 +1,326 @@
+<div class="search-results-container">
+  <div class="container">
+    <!-- Header con criteri di ricerca -->
+    <div
+      class="search-header"
+      *ngIf="!isLoading && searchCriteria.departureAirport"
+    >
+      <h1>Risultati Ricerca Voli</h1>
+      <div class="search-summary">
+        <div class="route-info">
+          <span class="departure">{{ searchCriteria.departureAirport }}</span>
+          <span class="arrow">→</span>
+          <span class="arrival">{{ searchCriteria.arrivalAirport }}</span>
+        </div>
+        <div class="date-info">
+          {{
+            searchCriteria.departureDate
+              ? formatDate(searchCriteria.departureDate)
+              : ""
+          }}
+        </div>
+        <div class="passengers-info">
+          {{ searchCriteria.passengers || 0 }} passeggero{{
+            (searchCriteria.passengers || 0) > 1 ? "i" : ""
+          }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Controlli di ordinamento -->
+    <div
+      class="sorting-controls"
+      *ngIf="!isLoading && !errorMessage && flights.length > 0"
+    >
+      <div class="sort-options">
+        <label for="sortBy">Ordina per:</label>
+        <select
+          id="sortBy"
+          [(ngModel)]="searchCriteria.sortBy"
+          (change)="onSortChange()"
+          class="form-select"
+        >
+          <option *ngFor="let option of sortOptions" [value]="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
+      <div class="results-count">
+        Trovati {{ flights.length }} opzione{{
+          flights.length > 1 ? "i" : ""
+        }}
+        di viaggio
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="spinner"></div>
+      <p>Ricerca voli in corso...</p>
+    </div>
+
+    <!-- Errore -->
+    <div *ngIf="errorMessage" class="error-container">
+      <div class="alert alert-danger">
+        {{ errorMessage }}
+      </div>
+      <button class="btn btn-primary" (click)="loadSearchResults()">
+        Riprova
+      </button>
+    </div>
+
+    <!-- Nessun risultato -->
+    <div
+      *ngIf="!isLoading && !errorMessage && flights.length === 0"
+      class="no-results"
+    >
+      <div class="no-results-content">
+        <h2>🔍 Nessun volo trovato</h2>
+        <p>
+          Non ci sono voli disponibili per i criteri di ricerca selezionati.
+        </p>
+
+        <!-- Criteri di ricerca utilizzati -->
+        <div
+          class="search-criteria-used"
+          *ngIf="searchCriteria.departureAirport"
+        >
+          <h3>Hai cercato:</h3>
+          <div class="criteria-info">
+            <div class="route-searched">
+              <strong
+                >{{ searchCriteria.departureAirport }} →
+                {{ searchCriteria.arrivalAirport }}</strong
+              >
+            </div>
+            <div class="details-searched">
+              <span
+                >📅
+                {{
+                  searchCriteria.departureDate
+                    ? formatDate(searchCriteria.departureDate)
+                    : "Data non specificata"
+                }}</span
+              >
+              <span
+                >👥 {{ searchCriteria.passengers || 1 }} passeggero{{
+                  (searchCriteria.passengers || 1) > 1 ? "i" : ""
+                }}</span
+              >
+              <span>🎫 Classe {{ searchCriteria.class }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Azioni disponibili -->
+        <div class="no-results-actions">
+          <button class="btn btn-primary" (click)="newSearch()">
+            <i class="fas fa-search"></i>
+            Nuova Ricerca
+          </button>
+          <button
+            class="btn btn-outline-primary"
+            (click)="modifyCurrentSearch()"
+          >
+            <i class="fas fa-edit"></i>
+            Modifica Ricerca
+          </button>
+        </div>
+
+        <!-- Tips modal trigger info -->
+        <div class="help-note">
+          <small
+            >💡 <strong>Suggerimento:</strong> I voli vengono aggiunti
+            regolarmente. Torna a controllare più tardi!</small
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista opzioni di volo -->
+    <div
+      *ngIf="!isLoading && !errorMessage && flights.length > 0"
+      class="flights-list"
+    >
+      <div
+        class="flight-option-card"
+        *ngFor="let flightOption of flights; trackBy: trackByFlightId"
+      >
+        <!-- Header dell'opzione -->
+        <div class="flight-option-header">
+          <div class="flight-type">
+            <span
+              class="type-badge"
+              [class.direct]="isDirectFlight(flightOption)"
+              [class.connecting]="isConnectingFlight(flightOption)"
+            >
+              {{ getFlightTypeLabel(flightOption) }}
+            </span>
+          </div>
+          <div class="total-duration">
+            <strong>{{ getTotalTravelTime(flightOption) }}</strong>
+          </div>
+          <div class="total-price">
+            <strong>€{{ flightOption.totalPrice }}</strong>
+          </div>
+        </div>
+
+        <!-- Volo diretto -->
+        <div *ngIf="isDirectFlight(flightOption)" class="direct-flight">
+          <div
+            class="flight-segment"
+            *ngFor="let segment of flightOption.segments"
+          >
+            <div class="segment-header">
+              <div class="airline-info">
+                <h4>{{ segment.airline.name }}</h4>
+                <span class="flight-number">{{ segment.flightNumber }}</span>
+              </div>
+              <div class="aircraft-info">
+                <span class="aircraft-model">{{ segment.aircraft.model }}</span>
+                <span class="aircraft-registration">{{
+                  segment.aircraft.registration
+                }}</span>
+              </div>
+            </div>
+
+            <div class="flight-details">
+              <div class="departure-info">
+                <div class="time">{{ formatTime(segment.departure.time) }}</div>
+                <div class="airport">{{ segment.departure.airport }}</div>
+                <div class="city">{{ segment.departure.city }}</div>
+              </div>
+
+              <div class="flight-route">
+                <div class="duration">
+                  {{ formatDuration(segment.duration) }}
+                </div>
+                <div class="route-line">
+                  <div class="line"></div>
+                  <div class="plane-icon">✈️</div>
+                </div>
+                <div class="direct">Volo diretto</div>
+              </div>
+
+              <div class="arrival-info">
+                <div class="time">{{ formatTime(segment.arrival.time) }}</div>
+                <div class="airport">{{ segment.arrival.airport }}</div>
+                <div class="city">{{ segment.arrival.city }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Volo con scalo -->
+        <div *ngIf="isConnectingFlight(flightOption)" class="connecting-flight">
+          <div class="segments-container">
+            <div
+              class="flight-segment"
+              *ngFor="let segment of flightOption.segments; let i = index"
+            >
+              <!-- Segmento di volo -->
+              <div class="segment-content">
+                <div class="segment-header">
+                  <div class="airline-info">
+                    <h4>{{ segment.airline.name }}</h4>
+                    <span class="flight-number">{{
+                      segment.flightNumber
+                    }}</span>
+                  </div>
+                  <div class="aircraft-info">
+                    <span class="aircraft-model">{{
+                      segment.aircraft.model
+                    }}</span>
+                  </div>
+                </div>
+
+                <div class="flight-details">
+                  <div class="departure-info">
+                    <div class="time">
+                      {{ formatTime(segment.departure.time) }}
+                    </div>
+                    <div class="airport">{{ segment.departure.airport }}</div>
+                    <div class="city">{{ segment.departure.city }}</div>
+                  </div>
+
+                  <div class="flight-route">
+                    <div class="duration">
+                      {{ formatDuration(segment.duration) }}
+                    </div>
+                    <div class="route-line">
+                      <div class="line"></div>
+                      <div class="plane-icon">✈️</div>
+                    </div>
+                  </div>
+
+                  <div class="arrival-info">
+                    <div class="time">
+                      {{ formatTime(segment.arrival.time) }}
+                    </div>
+                    <div class="airport">{{ segment.arrival.airport }}</div>
+                    <div class="city">{{ segment.arrival.city }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Transfer info (solo tra i segmenti) -->
+              <div
+                *ngIf="i < flightOption.segments.length - 1"
+                class="transfer-info"
+              >
+                <div class="transfer-duration">
+                  Scalo:
+                  {{ formatTransferTime(flightOption.transferTime || 0) }} a
+                  {{ segment.arrival.airport }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Azioni di prenotazione -->
+        <div class="booking-actions">
+          <div class="seats-info">
+            <span class="available-seats">
+              Posti disponibili:
+              {{
+                getAvailableSeatsForClass(
+                  flightOption,
+                  searchCriteria.class || "economy"
+                )
+              }}
+            </span>
+          </div>
+
+          <div class="booking-buttons" *ngIf="canBookFlights">
+            <button
+              class="btn btn-outline-primary"
+              (click)="selectFlight(flightOption)"
+              [class.selected]="selectedFlight?.id === flightOption.id"
+            >
+              Seleziona
+            </button>
+            <button
+              class="btn btn-primary btn-book"
+              (click)="bookFlight(flightOption)"
+              [disabled]="
+                !selectedFlight || selectedFlight.id !== flightOption.id
+              "
+            >
+              Prenota
+            </button>
+          </div>
+
+          <div class="admin-info" *ngIf="!canBookFlights">
+            <span *ngIf="userRole === 'admin'"
+              >Visualizzazione amministratore</span
+            >
+            <span *ngIf="userRole === 'airline'"
+              >Visualizzazione compagnia aerea</span
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

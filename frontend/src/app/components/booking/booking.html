@@ -1,0 +1,514 @@
+<div class="booking-container">
+  <div class="container">
+    <!-- Header con informazioni volo -->
+    <div class="flight-header" *ngIf="flight">
+      <div class="flight-info">
+        <h1>Prenotazione Volo {{ flight.flightNumber }}</h1>
+        <div class="route-info">
+          <span class="departure"
+            >{{ flight.departure.city }} ({{ flight.departure.airport }})</span
+          >
+          <span class="arrow">→</span>
+          <span class="arrival"
+            >{{ flight.arrival.city }} ({{ flight.arrival.airport }})</span
+          >
+        </div>
+        <div class="date-time">
+          {{ formatDate(flight.departure.time) }} | Partenza:
+          {{ formatTime(flight.departure.time) }} - Arrivo:
+          {{ formatTime(flight.arrival.time) }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="booking-steps">
+      <div
+        class="step"
+        *ngFor="let step of steps"
+        [class.active]="step.active"
+        [class.completed]="step.completed"
+        (click)="goToStep(step.number)"
+      >
+        <div class="step-number">
+          <span *ngIf="!step.completed">{{ step.number }}</span>
+        </div>
+        <div class="step-title">{{ step.title }}</div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="spinner"></div>
+      <p>Caricamento in corso...</p>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Success Message -->
+    <div *ngIf="successMessage" class="alert alert-success">
+      {{ successMessage }}
+    </div>
+
+    <!-- Step 1: Selezione Posto -->
+    <div *ngIf="currentStep === 1 && !isLoading" class="booking-step">
+      <h2>Seleziona il tuo posto</h2>
+
+      <!-- Class Selection -->
+      <div class="class-selection" *ngIf="flight">
+        <div
+          class="class-option"
+          [class.selected]="selectedClass === 'economy'"
+          (click)="selectClass('economy')"
+        >
+          <div class="class-name">Economy</div>
+          <div class="class-price">€{{ flight.prices.economy }}</div>
+          <div class="class-seats">
+            {{ flight.availableSeats.economy }} posti disponibili
+          </div>
+        </div>
+
+        <div
+          class="class-option"
+          *ngIf="flight.prices.business > 0"
+          [class.selected]="selectedClass === 'business'"
+          (click)="selectClass('business')"
+        >
+          <div class="class-name">Business</div>
+          <div class="class-price">€{{ flight.prices.business }}</div>
+          <div class="class-seats">
+            {{ flight.availableSeats.business }} posti disponibili
+          </div>
+        </div>
+
+        <div
+          class="class-option"
+          *ngIf="flight.prices.firstClass > 0"
+          [class.selected]="selectedClass === 'firstClass'"
+          (click)="selectClass('firstClass')"
+        >
+          <div class="class-name">First Class</div>
+          <div class="class-price">€{{ flight.prices.firstClass }}</div>
+          <div class="class-seats">
+            {{ flight.availableSeats.firstClass }} posti disponibili
+          </div>
+        </div>
+      </div>
+
+      <!-- Seat Map -->
+      <div class="seat-map-container" *ngIf="!isLoadingSeats">
+        <div class="seat-map-legend">
+          <div class="legend-item">
+            <div class="seat available"></div>
+            <span>Disponibile</span>
+          </div>
+          <div class="legend-item">
+            <div class="seat occupied"></div>
+            <span>Occupato</span>
+          </div>
+          <div class="legend-item">
+            <div class="seat selected"></div>
+            <span>Selezionato</span>
+          </div>
+          <div class="legend-item">
+            <div class="seat extra-legroom"></div>
+            <span>Spazio extra</span>
+          </div>
+        </div>
+
+        <div class="airplane-container">
+          <div class="airplane-nose"></div>
+          <div class="seat-map">
+            <div class="seat-row" *ngFor="let rowSeats of getSeatsByRow()">
+              <div class="row-number">{{ rowSeats[0].row }}</div>
+              <div class="seats">
+                <div
+                  *ngFor="let seat of rowSeats"
+                  [class]="getSeatClass(seat)"
+                  (click)="selectSeat(seat)"
+                  [title]="getSeatTooltip(seat)"
+                >
+                  {{ seat.seatNumber }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Seats -->
+      <div *ngIf="isLoadingSeats" class="loading-container">
+        <div class="spinner"></div>
+        <p>Caricamento posti...</p>
+      </div>
+
+      <!-- Selected Seat Info -->
+      <div *ngIf="selectedSeat" class="selected-seat-info">
+        <h3>Posto Selezionato</h3>
+        <div class="seat-details">
+          <div class="seat-number">{{ selectedSeat.seatNumber }}</div>
+          <div class="seat-features">
+            <span *ngIf="selectedSeat.features.window" class="feature">
+              Finestrino
+            </span>
+            <span *ngIf="selectedSeat.features.aisle" class="feature">
+              Corridoio
+            </span>
+            <span *ngIf="selectedSeat.features.extraLegroom" class="feature">
+              Spazio extra
+            </span>
+            <span *ngIf="selectedSeat.features.exitRow" class="feature">
+              Uscita di emergenza
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-actions">
+        <button
+          class="btn btn-primary"
+          (click)="nextStep()"
+          [disabled]="!selectedSeat"
+        >
+          Continua
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Dati Passeggero -->
+    <div *ngIf="currentStep === 2" class="booking-step">
+      <h2>Dati del Passeggero</h2>
+
+      <form [formGroup]="passengerForm" class="passenger-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Nome *</label>
+            <input
+              type="text"
+              id="firstName"
+              formControlName="firstName"
+              class="form-control"
+              [class.is-invalid]="
+                firstNameControl?.invalid && firstNameControl?.touched
+              "
+            />
+            <div
+              *ngIf="firstNameControl?.invalid && firstNameControl?.touched"
+              class="invalid-feedback"
+            >
+              Nome obbligatorio (min. 2 caratteri)
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="lastName">Cognome *</label>
+            <input
+              type="text"
+              id="lastName"
+              formControlName="lastName"
+              class="form-control"
+              [class.is-invalid]="
+                lastNameControl?.invalid && lastNameControl?.touched
+              "
+            />
+            <div
+              *ngIf="lastNameControl?.invalid && lastNameControl?.touched"
+              class="invalid-feedback"
+            >
+              Cognome obbligatorio (min. 2 caratteri)
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dateOfBirth">Data di Nascita *</label>
+            <input
+              type="date"
+              id="dateOfBirth"
+              formControlName="dateOfBirth"
+              class="form-control"
+              [class.is-invalid]="
+                dateOfBirthControl?.invalid && dateOfBirthControl?.touched
+              "
+            />
+            <div
+              *ngIf="dateOfBirthControl?.invalid && dateOfBirthControl?.touched"
+              class="invalid-feedback"
+            >
+              Data di nascita obbligatoria
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="nationality">Nazionalità *</label>
+            <input
+              type="text"
+              id="nationality"
+              formControlName="nationality"
+              class="form-control"
+              [class.is-invalid]="
+                nationalityControl?.invalid && nationalityControl?.touched
+              "
+              placeholder="es. Italiana"
+            />
+            <div
+              *ngIf="nationalityControl?.invalid && nationalityControl?.touched"
+              class="invalid-feedback"
+            >
+              Nazionalità obbligatoria
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="passportNumber">Ciao
+          </label>
+          <input
+            type="text"
+            id="passportNumber"
+            formControlName="passportNumber"
+            class="form-control"
+            [class.is-invalid]="
+              passportNumberControl?.invalid && passportNumberControl?.touched
+            "
+            placeholder="es. AB123"
+          />
+          <div
+            *ngIf="
+              passportNumberControl?.invalid && passportNumberControl?.touched
+            "
+            class="invalid-feedback"
+          >
+            Numero passaporto obbligatorio (min. 6 caratteri)
+          </div>
+        </div>
+      </form>
+
+      <div class="step-actions">
+        <button class="btn btn-secondary" (click)="prevStep()">Indietro</button>
+        <button
+          class="btn btn-primary"
+          (click)="nextStep()"
+          [disabled]="passengerForm.invalid"
+        >
+          Continua
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Servizi Extra -->
+    <div *ngIf="currentStep === 3" class="booking-step">
+      <h2>Servizi Extra</h2>
+
+      <div class="extras-container">
+        <!-- Additional Baggage -->
+        <div class="extra-service">
+          <div class="service-header">
+            <div class="service-info">
+              <h3>Bagaglio Aggiuntivo</h3>
+              <p>Aggiungi peso extra al tuo bagaglio (€10 per kg)</p>
+            </div>
+          </div>
+          <div class="service-control">
+            <select
+              (change)="updateAdditionalBaggage($event)"
+              class="form-control"
+            >
+              <option value="0">Nessun bagaglio extra</option>
+              <option value="5">+5 kg (€50)</option>
+              <option value="10">+10 kg (€100)</option>
+              <option value="15">+15 kg (€150)</option>
+              <option value="20">+20 kg (€200)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Extra Legroom -->
+        <div class="extra-service">
+          <div class="service-header">
+            <div class="service-info">
+              <h3>Spazio Extra per le Gambe</h3>
+              <p>Più comfort durante il volo (+€25)</p>
+            </div>
+          </div>
+          <div class="service-control">
+            <label class="switch">
+              <input
+                type="checkbox"
+                [checked]="extras.extraLegroom"
+                (change)="toggleExtra('extraLegroom')"
+              />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Priority Boarding -->
+        <div class="extra-service">
+          <div class="service-header">
+            <div class="service-info">
+              <h3>Imbarco Prioritario</h3>
+              <p>Sali a bordo per primo (+€15)</p>
+            </div>
+          </div>
+          <div class="service-control">
+            <label class="switch">
+              <input
+                type="checkbox"
+                [checked]="extras.priorityBoarding"
+                (change)="toggleExtra('priorityBoarding')"
+              />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Meal Service -->
+        <div class="extra-service">
+          <div class="service-header">
+            <div class="service-info">
+              <h3>Servizio Pasti</h3>
+              <p>Pasto completo durante il volo (+€20)</p>
+            </div>
+          </div>
+          <div class="service-control">
+            <label class="switch">
+              <input
+                type="checkbox"
+                [checked]="extras.mealService"
+                (change)="toggleExtra('mealService')"
+              />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-actions">
+        <button class="btn btn-secondary" (click)="prevStep()">Indietro</button>
+        <button class="btn btn-primary" (click)="nextStep()">Continua</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Conferma e Pagamento -->
+    <div *ngIf="currentStep === 4" class="booking-step">
+      <h2>Conferma e Pagamento</h2>
+
+      <div class="booking-summary">
+        <!-- Flight Summary -->
+        <div class="summary-section" *ngIf="flight">
+          <h3>Dettagli Volo</h3>
+          <div class="flight-summary">
+            <div class="flight-route">
+              <span
+                >{{ flight.departure.city }} → {{ flight.arrival.city }}</span
+              >
+              <span class="flight-number">{{ flight.flightNumber }}</span>
+            </div>
+            <div class="flight-datetime">
+              {{ formatDate(flight.departure.time) }}<br />
+              {{ formatTime(flight.departure.time) }} -
+              {{ formatTime(flight.arrival.time) }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Passenger Summary -->
+        <div class="summary-section">
+          <h3>Passeggero</h3>
+          <div class="passenger-summary">
+            <p>
+              <strong>Nome:</strong> {{ passengerForm.value.firstName }}
+              {{ passengerForm.value.lastName }}
+            </p>
+            <p>
+              <strong>Data di Nascita:</strong>
+              {{ passengerForm.value.dateOfBirth }}
+            </p>
+            <p>
+              <strong>Passaporto:</strong>
+              {{ passengerForm.value.passportNumber }}
+            </p>
+            <p>
+              <strong>Nazionalità:</strong>
+              {{ passengerForm.value.nationality }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Seat Summary -->
+        <div class="summary-section" *ngIf="selectedSeat">
+          <h3>Posto</h3>
+          <div class="seat-summary">
+            <div class="seat-info">
+              <span class="seat-number">{{ selectedSeat.seatNumber }}</span>
+              <span class="seat-class">{{ selectedClass | titlecase }}</span>
+            </div>
+            <div class="seat-features" *ngIf="selectedSeat.features">
+              <span *ngIf="selectedSeat.features.window">Finestrino</span>
+              <span *ngIf="selectedSeat.features.aisle">Corridoio</span>
+              <span *ngIf="selectedSeat.features.extraLegroom"
+                >Spazio Extra</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="summary-section">
+          <h3>Riepilogo Costi</h3>
+          <div class="price-breakdown">
+            <div class="price-item">
+              <span>Biglietto {{ selectedClass | titlecase }}</span>
+              <span>€{{ basePrice }}</span>
+            </div>
+
+            <div class="price-item" *ngIf="extraCosts.additionalBaggage > 0">
+              <span>Bagaglio Extra (+{{ extras.additionalBaggage }}kg)</span>
+              <span>€{{ extraCosts.additionalBaggage }}</span>
+            </div>
+
+            <div class="price-item" *ngIf="extraCosts.extraLegroom > 0">
+              <span>Spazio Extra</span>
+              <span>€{{ extraCosts.extraLegroom }}</span>
+            </div>
+
+            <div class="price-item" *ngIf="extraCosts.priorityBoarding > 0">
+              <span>Imbarco Prioritario</span>
+              <span>€{{ extraCosts.priorityBoarding }}</span>
+            </div>
+
+            <div class="price-item" *ngIf="extraCosts.mealService > 0">
+              <span>Servizio Pasti</span>
+              <span>€{{ extraCosts.mealService }}</span>
+            </div>
+
+            <div class="price-total">
+              <span>Totale</span>
+              <span>€{{ totalPrice }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-actions">
+        <button class="btn btn-secondary" (click)="prevStep()">Indietro</button>
+        <button
+          class="btn btn-success btn-lg"
+          (click)="completeBooking()"
+          [disabled]="isLoading"
+        >
+          <span *ngIf="!isLoading">Conferma e Paga €{{ totalPrice }}</span>
+          <span *ngIf="isLoading">
+            <div class="spinner-sm"></div>
+            Elaborazione...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

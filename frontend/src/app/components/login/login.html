@@ -1,0 +1,57 @@
+<div class="login-container">
+  <div class="login-card">
+    <h2>Accedi</h2>
+    
+    <div *ngIf="errorMessage" class="alert alert-error">
+      {{ errorMessage }}
+    </div>
+    
+    <div *ngIf="successMessage" class="alert alert-success">
+      {{ successMessage }}
+    </div>
+    
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input 
+          type="email" 
+          id="email" 
+          formControlName="email"
+          placeholder="Inserisci la tua email" 
+          [class.ng-invalid]="emailControl?.invalid && emailControl?.touched"
+        >
+        <span *ngIf="emailControl?.invalid && emailControl?.touched" class="error-message">
+          <span *ngIf="emailControl?.errors?.['required']">Email è obbligatoria</span>
+          <span *ngIf="emailControl?.errors?.['email']">Inserisci un'email valida</span>
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input 
+          type="password" 
+          id="password" 
+          formControlName="password"
+          placeholder="Inserisci la password" 
+          [class.ng-invalid]="passwordControl?.invalid && passwordControl?.touched"
+        >
+        <span *ngIf="passwordControl?.invalid && passwordControl?.touched" class="error-message">
+          <span *ngIf="passwordControl?.errors?.['required']">Password è obbligatoria</span>
+          <span *ngIf="passwordControl?.errors?.['minlength']">Password deve essere di almeno 6 caratteri</span>
+        </span>
+      </div>
+      <button 
+        type="submit" 
+        class="login-button" 
+        [disabled]="loginForm.invalid || isLoading"
+      >
+        <span *ngIf="isLoading" class="loading-spinner"></span>
+        {{ isLoading ? 'Accesso in corso...' : 'Accedi' }}
+      </button>
+    </form>
+
+    <div class="footer-links">
+      <a routerLink="/register">Non hai un account? Registrati</a>
+    </div>
+  </div>
+</div>

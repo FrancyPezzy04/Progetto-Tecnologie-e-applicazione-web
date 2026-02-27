@@ -1,0 +1,146 @@
+<div class="register-container">
+  <div class="register-card">
+    <div class="register-header">
+      <h1>Registrazione</h1>
+      <p>Crea il tuo account per iniziare a prenotare voli</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" #registerForm="ngForm" class="register-form">
+      
+      <!-- Messaggi di errore e successo -->
+      <div class="alert alert-danger" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+      
+      <div class="alert alert-success" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <!-- Informazioni personali -->
+      <div class="form-section">
+        <h3>Informazioni personali</h3>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Nome *</label>
+            <input 
+              type="text" 
+              id="firstName"
+              name="firstName"
+              [(ngModel)]="user.firstName"
+              required
+              class="form-control"
+              placeholder="Inserisci il tuo nome">
+          </div>
+          
+          <div class="form-group">
+            <label for="lastName">Cognome *</label>
+            <input 
+              type="text" 
+              id="lastName"
+              name="lastName"
+              [(ngModel)]="user.lastName"
+              required
+              class="form-control"
+              placeholder="Inserisci il tuo cognome">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email *</label>
+          <input 
+            type="email" 
+            id="email"
+            name="email"
+            [(ngModel)]="user.email"
+            required
+            class="form-control"
+            placeholder="esempio@email.com">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dateOfBirth">Data di nascita *</label>
+            <input 
+              type="date" 
+              id="dateOfBirth"
+              name="dateOfBirth"
+              [(ngModel)]="user.dateOfBirth"
+              required
+              class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label for="nationality">Nazionalità *</label>
+            <input 
+              type="text" 
+              id="nationality"
+              name="nationality"
+              [(ngModel)]="user.nationality"
+              required
+              class="form-control"
+              placeholder="es. Italiana">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="passportNumber">Numero passaporto *</label>
+          <input 
+            type="text" 
+            id="passportNumber"
+            name="passportNumber"
+            [(ngModel)]="user.passportNumber"
+            required
+            class="form-control"
+            placeholder="es. IT123456789">
+        </div>
+      </div>
+
+      <!-- Credenziali -->
+      <div class="form-section">
+        <h3>Credenziali di accesso</h3>
+        
+        <div class="form-group">
+          <label for="password">Password *</label>
+          <input 
+            type="password" 
+            id="password"
+            name="password"
+            [(ngModel)]="user.password"
+            required
+            minlength="6"
+            class="form-control"
+            placeholder="Minimo 6 caratteri">
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Conferma password *</label>
+          <input 
+            type="password" 
+            id="confirmPassword"
+            name="confirmPassword"
+            [(ngModel)]="user.confirmPassword"
+            required
+            class="form-control"
+            placeholder="Ripeti la password">
+        </div>
+      </div>
+
+      <!-- Pulsanti -->
+      <div class="form-actions">
+        <button 
+          type="submit" 
+          class="btn btn-primary btn-register"
+          [disabled]="isLoading || !registerForm.form.valid">
+          <span *ngIf="isLoading" class="spinner"></span>
+          {{ isLoading ? 'Registrazione in corso...' : 'Registrati' }}
+        </button>
+        
+        <div class="login-link">
+          Hai già un account? 
+          <a class="link" (click)="goToLogin()" >Accedi</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div> 

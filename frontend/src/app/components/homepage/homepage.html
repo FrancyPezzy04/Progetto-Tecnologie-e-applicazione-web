@@ -1,0 +1,102 @@
+<!-- Hero -->
+<section class="hero">
+  
+
+<!-- Ricerca -->
+  <div class="container">
+    <div class="search-card">
+      <h2>Trova il tuo volo</h2>
+      <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="search-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="departureAirport">Partenza</label>
+            <select 
+              id="departureAirport"
+              formControlName="departureAirport" 
+              class="form-control"
+              [class.is-invalid]="departureAirportControl?.invalid && departureAirportControl?.touched">
+              <option value="">Seleziona aeroporto di partenza</option>
+              <option *ngFor="let airport of airports" [value]="airport.code">
+                {{ airport.code }} - {{ airport.city }} ({{ airport.name }})
+              </option>
+            </select>
+            <div *ngIf="departureAirportControl?.invalid && departureAirportControl?.touched" class="invalid-feedback">
+              Aeroporto di partenza obbligatorio
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="arrivalAirport">Destinazione</label>
+            <select 
+              id="arrivalAirport"
+              formControlName="arrivalAirport" 
+              class="form-control"
+              [class.is-invalid]="arrivalAirportControl?.invalid && arrivalAirportControl?.touched">
+              <option value="">Seleziona aeroporto di destinazione</option>
+              <option *ngFor="let airport of airports" [value]="airport.code">
+                {{ airport.code }} - {{ airport.city }} ({{ airport.name }})
+              </option>
+            </select>
+            <div *ngIf="arrivalAirportControl?.invalid && arrivalAirportControl?.touched" class="invalid-feedback">
+              Aeroporto di destinazione obbligatorio
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="departureDate">Data Partenza</label>
+            <input 
+              type="date" 
+              id="departureDate"
+              formControlName="departureDate" 
+              class="form-control"
+              [class.is-invalid]="departureDateControl?.invalid && departureDateControl?.touched"
+              [min]="getTodayDate()">
+            <div *ngIf="departureDateControl?.invalid && departureDateControl?.touched" class="invalid-feedback">
+              Data di partenza obbligatoria
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="passengers">Passeggeri</label>
+            <select 
+              id="passengers"
+              formControlName="passengers" 
+              class="form-control"
+              [class.is-invalid]="passengersControl?.invalid && passengersControl?.touched">
+              <option value="1">1 passeggero</option>
+              <option value="2">2 passeggeri</option>
+              <option value="3">3 passeggeri</option>
+              <option value="4">4 passeggeri</option>
+              <option value="5">5 passeggeri</option>
+              <option value="6">6 passeggeri</option>
+              <option value="7">7 passeggeri</option>
+              <option value="8">8 passeggeri</option>
+              <option value="9">9 passeggeri</option>
+            </select>
+            <div *ngIf="passengersControl?.invalid && passengersControl?.touched" class="invalid-feedback">
+              Numero passeggeri obbligatorio
+            </div>
+          </div>
+        </div>
+        
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+        
+        <button 
+          type="submit" 
+          class="btn btn-primary"
+          [disabled]="searchForm.invalid || isLoading">
+          <span *ngIf="isLoading">Caricamento...</span>
+          <span *ngIf="!isLoading">Cerca Voli</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+
+
+
+
+

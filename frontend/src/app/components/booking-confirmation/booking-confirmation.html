@@ -1,0 +1,282 @@
+<div class="confirmation-container">
+  <div class="container">
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="spinner"></div>
+      <p>Caricamento dettagli prenotazione...</p>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+      <div class="error-actions">
+        <button class="btn btn-primary" (click)="goHome()">Torna alla Homepage</button>
+      </div>
+    </div>
+
+    <!-- Booking Confirmation -->
+    <div *ngIf="(ticket && bookingType === 'single' || tickets.length > 0 && bookingType === 'multi') && !isLoading" class="confirmation-content">
+      <!-- Success Header -->
+      <div class="success-header">
+        <div class="success-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <h1>Prenotazione Confermata!</h1>
+        <p class="success-message" *ngIf="bookingType === 'single'">Il tuo biglietto è stato emesso con successo</p>
+        <p class="success-message" *ngIf="bookingType === 'multi'">I tuoi {{ tickets.length }} biglietti sono stati emessi con successo</p>
+      </div>
+
+      <!-- Single Ticket Details -->
+      <div class="ticket-card" *ngIf="bookingType === 'single' && ticket">
+        <div class="ticket-header">
+          <div class="ticket-number">
+            <span class="label">Numero Biglietto</span>
+            <span class="value">{{ ticket.ticketNumber }}</span>
+          </div>
+          <div class="ticket-status">
+            <span class="status-badge confirmed">{{ ticket.status | titlecase }}</span>
+          </div>
+        </div>
+
+        <!-- Flight Information -->
+        <div class="flight-info" *ngIf="ticket.flight">
+          <h3>Dettagli Volo</h3>
+          <div class="flight-details">
+            <div class="flight-route">
+              <div class="departure">
+                <div class="airport">{{ ticket.flight.route.departureAirport.code || 'N/A' }}</div>
+                <div class="city">{{ ticket.flight.route.departureAirport.city || 'N/A' }}</div>
+                <div class="time">{{ formatTime(ticket.flight.departureTime) }}</div>
+              </div>
+              
+              <div class="flight-path">
+                <div class="flight-number">{{ ticket.flight.flightNumber }}</div>
+                <div class="arrow">→</div>
+                <div class="date">{{ formatDate(ticket.flight.departureTime) }}</div>
+              </div>
+              
+              <div class="arrival">
+                <div class="airport">{{ ticket.flight.route.arrivalAirport.code || 'N/A' }}</div>
+                <div class="city">{{ ticket.flight.route.arrivalAirport.city || 'N/A' }}</div>
+                <div class="time">{{ formatTime(ticket.flight.arrivalTime) }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Passenger Information -->
+        <div class="passenger-info">
+          <h3>Passeggero</h3>
+          <div class="passenger-details">
+            <div class="detail-item">
+              <span class="label">Nome Completo:</span>
+              <span class="value">{{ ticket.passengerInfo.firstName }} {{ ticket.passengerInfo.lastName }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">Data di Nascita:</span>
+              <span class="value">{{ ticket.passengerInfo.dateOfBirth | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">Passaporto:</span>
+              <span class="value">{{ ticket.passengerInfo.passportNumber }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">Nazionalità:</span>
+              <span class="value">{{ ticket.passengerInfo.nationality }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seat Information -->
+        <div class="seat-info" *ngIf="ticket.seat">
+          <h3>Posto Assegnato</h3>
+          <div class="seat-details">
+            <div class="seat-visual">
+              <div class="seat-number">{{ ticket.seat.seatNumber }}</div>
+              <div class="seat-class">{{ ticket.class | titlecase }}</div>
+            </div>
+            <div class="seat-features" *ngIf="ticket.seat.features">
+              <div class="feature" *ngIf="ticket.seat.features.window">
+                <i class="fas fa-mountain"></i>
+                <span>Finestrino</span>
+              </div>
+              <div class="feature" *ngIf="ticket.seat.features.aisle">
+                <i class="fas fa-walking"></i>
+                <span>Corridoio</span>
+              </div>
+              <div class="feature" *ngIf="ticket.seat.features.extraLegroom">
+                <i class="fas fa-expand-arrows-alt"></i>
+                <span>Spazio Extra</span>
+              </div>
+              <div class="feature" *ngIf="ticket.seat.features.exitRow">
+                <i class="fas fa-door-open"></i>
+                <span>Uscita di Emergenza</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extras & Pricing -->
+        <div class="pricing-info">
+          <h3>Servizi e Costi</h3>
+          <div class="price-breakdown">
+            <div class="price-item">
+              <span>Biglietto {{ ticket.class | titlecase }}</span>
+              <span>€{{ ticket.price }}</span>
+            </div>
+            
+            <div class="price-item" *ngIf="ticket.extraCosts.additionalBaggage > 0">
+              <span>Bagaglio Extra (+{{ ticket.extras.additionalBaggage }}kg)</span>
+              <span>€{{ ticket.extraCosts.additionalBaggage }}</span>
+            </div>
+            
+            <div class="price-item" *ngIf="ticket.extraCosts.extraLegroom > 0">
+              <span>Spazio Extra</span>
+              <span>€{{ ticket.extraCosts.extraLegroom }}</span>
+            </div>
+            
+            <div class="price-item" *ngIf="ticket.extraCosts.priorityBoarding > 0">
+              <span>Imbarco Prioritario</span>
+              <span>€{{ ticket.extraCosts.priorityBoarding }}</span>
+            </div>
+            
+            <div class="price-item" *ngIf="ticket.extraCosts.mealService > 0">
+              <span>Servizio Pasti</span>
+              <span>€{{ ticket.extraCosts.mealService }}</span>
+            </div>
+            
+            <div class="price-total">
+              <span>Totale Pagato</span>
+              <span>€{{ ticket.totalPrice }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Purchase Information -->
+        <div class="purchase-info">
+          <div class="purchase-date">
+            <span class="label">Data di Acquisto:</span>
+            <span class="value">{{ formatDateTime(ticket.purchaseDate) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multiple Tickets Details -->
+      <div class="multi-tickets-container" *ngIf="bookingType === 'multi' && tickets.length > 0">
+        <div class="journey-summary">
+          <h3>Riepilogo Viaggio</h3>
+          <div class="journey-route">
+            <span class="departure-city">{{ tickets[0]?.flight?.route?.departureAirport?.city || 'N/A' }}</span>
+            <span class="arrow">→</span>
+            <span class="arrival-city">{{ tickets[tickets.length - 1]?.flight?.route?.arrivalAirport?.city || 'N/A' }}</span>
+            <span class="stops">con {{ tickets.length - 1 }} scalo</span>
+          </div>
+        </div>
+
+        <!-- Passenger Info (common for all tickets) -->
+        <div class="passenger-info" *ngIf="tickets[0]">
+          <h3>Passeggero</h3>
+          <div class="passenger-details">
+            <div class="detail-item">
+              <span class="label">Nome Completo:</span>
+              <span class="value">{{ tickets[0].passengerInfo.firstName }} {{ tickets[0].passengerInfo.lastName }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">Passaporto:</span>
+              <span class="value">{{ tickets[0].passengerInfo.passportNumber }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Individual Tickets -->
+        <div class="ticket-segment" *ngFor="let ticket of tickets; let i = index">
+          <div class="segment-header">
+            <h4>Segmento {{ i + 1 }} - {{ ticket.ticketNumber }}</h4>
+            <span class="status-badge confirmed">{{ ticket.status | titlecase }}</span>
+          </div>
+
+          <!-- Flight Information -->
+          <div class="flight-info" *ngIf="ticket.flight">
+            <div class="flight-details">
+              <div class="flight-route">
+                <div class="departure">
+                  <div class="airport">{{ ticket.flight.route.departureAirport.code || 'N/A' }}</div>
+                  <div class="city">{{ ticket.flight.route.departureAirport.city || 'N/A' }}</div>
+                  <div class="time">{{ formatTime(ticket.flight.departureTime) }}</div>
+                </div>
+                
+                <div class="flight-path">
+                  <div class="flight-number">{{ ticket.flight.flightNumber }}</div>
+                  <div class="arrow">→</div>
+                  <div class="date">{{ formatDate(ticket.flight.departureTime) }}</div>
+                </div>
+                
+                <div class="arrival">
+                  <div class="airport">{{ ticket.flight.route.arrivalAirport.code || 'N/A' }}</div>
+                  <div class="city">{{ ticket.flight.route.arrivalAirport.city || 'N/A' }}</div>
+                  <div class="time">{{ formatTime(ticket.flight.arrivalTime) }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seat Information -->
+          <div class="seat-info" *ngIf="ticket.seat">
+            <div class="seat-details">
+              <div class="seat-visual">
+                <div class="seat-number">{{ ticket.seat.seatNumber }}</div>
+                <div class="seat-class">{{ ticket.class | titlecase }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transfer info (if not last segment) -->
+          <div class="transfer-info" *ngIf="i < tickets.length - 1">
+            <i class="fas fa-clock"></i>
+            <span>Scalo presso {{ ticket.flight.route.arrivalAirport.city }}</span>
+          </div>
+        </div>
+
+        <!-- Total Pricing -->
+        <div class="total-pricing">
+          <h3>Costo Totale del Viaggio</h3>
+          <div class="price-breakdown">
+            <div class="price-item" *ngFor="let ticket of tickets; let i = index">
+              <span>Segmento {{ i + 1 }} ({{ ticket.class | titlecase }})</span>
+              <span>€{{ ticket.totalPrice }}</span>
+            </div>
+            <div class="price-total">
+              <span>Totale Viaggio</span>
+              <span>€{{ getTotalPrice() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+      <!-- Important Information -->
+      <div class="important-info">
+        <h3><i class="fas fa-info-circle"></i> Informazioni Importanti</h3>
+        <ul>
+          <li>Presentati all'aeroporto almeno 2 ore prima della partenza per voli internazionali</li>
+          <li>Porta con te un documento d'identità valido che corrisponda ai dati del biglietto</li>
+          <li>Il check-in online è disponibile 24 ore prima della partenza</li>
+          <li>Conserva questo numero di biglietto per future comunicazioni</li>
+        </ul>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button class="btn btn-outline-primary" (click)="goHome()">
+          <i class="fas fa-home"></i>
+          Torna alla Homepage
+        </button>
+        <button class="btn btn-primary" (click)="goToMyTickets()">
+          <i class="fas fa-ticket-alt"></i>
+          I Miei Biglietti
+        </button>
+      </div>
+    </div>
+  </div>
+</div> 

@@ -1,0 +1,1110 @@
+<div class="airline-dashboard-container">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <h1>Dashboard Compagnia Aerea</h1>
+    <button (click)="logout()" class="btn btn-logout">Logout</button>
+  </div>
+
+  <!-- Messaggi -->
+  <div
+    class="alert alert-danger"
+    *ngIf="errorMessage"
+    (click)="clearMessages()"
+  >
+    {{ errorMessage }}
+    <span class="close">&times;</span>
+  </div>
+
+  <div
+    class="alert alert-success"
+    *ngIf="successMessage"
+    (click)="clearMessages()"
+  >
+    {{ successMessage }}
+    <span class="close">&times;</span>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs-nav">
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'statistics'"
+      (click)="activeTab = 'statistics'; clearMessages(); loadStatistics()"
+    >
+      <i class="icon">📊</i>
+      Statistiche
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'routes'"
+      (click)="activeTab = 'routes'; clearMessages()"
+    >
+      <i class="icon">🛣️</i>
+      Rotte
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'aircraft'"
+      (click)="activeTab = 'aircraft'; clearMessages()"
+    >
+      <i class="icon">✈️</i>
+      Aerei
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'flights'"
+      (click)="activeTab = 'flights'; clearMessages()"
+    >
+      <i class="icon">🛫</i>
+      Voli
+    </button>
+  </div>
+
+  <!-- Tab Content: Statistiche -->
+  <div class="tab-content" *ngIf="activeTab === 'statistics'">
+    <div class="section-header">
+      <h2>Statistiche Compagnia</h2>
+      <button
+        (click)="loadStatistics()"
+        class="btn btn-secondary"
+        [disabled]="isLoadingStatistics"
+      >
+        <span *ngIf="isLoadingStatistics" class="spinner"></span>
+        {{ isLoadingStatistics ? "Caricamento..." : "Aggiorna" }}
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" *ngIf="isLoadingStatistics">
+      <div class="spinner"></div>
+      <p>Caricamento statistiche...</p>
+    </div>
+
+    <!-- Statistiche -->
+    <div class="statistics-content" *ngIf="!isLoadingStatistics && statistics">
+      <!-- Overview Cards -->
+      <div class="stats-overview">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-info">
+            <h3>{{ statistics.totalPassengers }}</h3>
+            <p>Passeggeri Totali</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-info">
+            <h3>€{{ statistics.totalRevenue | number : "1.2-2" }}</h3>
+            <p>Entrate Totali</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✈️</div>
+          <div class="stat-info">
+            <h3>{{ statistics.totalFlights }}</h3>
+            <p>Voli Totali</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">📈</div>
+          <div class="stat-info">
+            <h3>
+              {{
+                statistics.totalPassengers > 0
+                  ? (statistics.totalRevenue / statistics.totalPassengers
+                    | number : "1.2-2")
+                  : 0
+              }}
+            </h3>
+            <p>€ Media per Passeggero</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stato Voli -->
+      <div class="section">
+        <h3>Stato Voli</h3>
+        <div class="flight-status-breakdown">
+          <div class="status-item">
+            <div class="status-circle active"></div>
+            <span class="status-label"
+              >Attivi: {{ statistics.flightStatusBreakdown.active }}</span
+            >
+          </div>
+          <div class="status-item">
+            <div class="status-circle completed"></div>
+            <span class="status-label"
+              >Completati:
+              {{ statistics.flightStatusBreakdown.completed }}</span
+            >
+          </div>
+          <div class="status-item">
+            <div class="status-circle cancelled"></div>
+            <span class="status-label"
+              >Cancellati:
+              {{ statistics.flightStatusBreakdown.cancelled }}</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Rotte più richieste -->
+      <div class="section" *ngIf="statistics.topRoutes.length > 0">
+        <h3>Rotte più Richieste</h3>
+        <div class="top-routes-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Posizione</th>
+                <th>Rotta</th>
+                <th>Tratta</th>
+                <th>Passeggeri</th>
+                <th>Entrate</th>
+                <th>Media per Passeggero</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let route of statistics.topRoutes; let i = index"
+                [class]="'position-' + (i + 1)"
+              >
+                <td class="position">
+                  <span class="rank">{{ i + 1 }}</span>
+                  <span *ngIf="i === 0" class="medal">🥇</span>
+                  <span *ngIf="i === 1" class="medal">🥈</span>
+                  <span *ngIf="i === 2" class="medal">🥉</span>
+                </td>
+                <td class="route-number">{{ route.routeNumber }}</td>
+                <td class="route-path">
+                  <div class="route-info">
+                    <span class="airport">{{ route.departure }}</span>
+                    <span class="city">{{ route.depCity }}</span>
+                  </div>
+                  <div class="route-arrow">→</div>
+                  <div class="route-info">
+                    <span class="airport">{{ route.arrival }}</span>
+                    <span class="city">{{ route.arrCity }}</span>
+                  </div>
+                </td>
+                <td class="passengers">{{ route.passengerCount }}</td>
+                <td class="revenue">
+                  €{{ route.totalRevenue | number : "1.2-2" }}
+                </td>
+                <td class="avg-revenue">
+                  €{{
+                    route.totalRevenue / route.passengerCount | number : "1.2-2"
+                  }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Statistiche Mensili -->
+      <div class="section" *ngIf="statistics.monthlyStats.length > 0">
+        <h3>Andamento Ultimi 6 Mesi</h3>
+        <div class="monthly-stats">
+          <div class="chart-container">
+            <div class="chart-bars">
+              <div
+                *ngFor="let stat of statistics.monthlyStats"
+                class="bar-item"
+              >
+                <div class="bar-group">
+                  <div
+                    class="bar passengers-bar"
+                    [style.height.%]="
+                      getBarHeight(stat.passengers, 'passengers')
+                    "
+                  >
+                    <span class="bar-value">{{ stat.passengers }}</span>
+                  </div>
+                  <div
+                    class="bar revenue-bar"
+                    [style.height.%]="getBarHeight(stat.revenue, 'revenue')"
+                  >
+                    <span class="bar-value"
+                      >€{{ stat.revenue | number : "1.0-0" }}</span
+                    >
+                  </div>
+                </div>
+                <div class="bar-label">{{ formatMonth(stat.month) }}</div>
+              </div>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <div class="legend-color passengers"></div>
+                <span>Passeggeri</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color revenue"></div>
+                <span>Entrate (€)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messaggio se non ci sono dati -->
+      <div class="no-data" *ngIf="statistics.totalPassengers === 0">
+        <h3>Nessun dato disponibile</h3>
+        <p>Non ci sono ancora prenotazioni per i tuoi voli.</p>
+        <p>Inizia creando delle rotte e voli per vedere le statistiche qui.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Content: Rotte -->
+  <div class="tab-content" *ngIf="activeTab === 'routes'">
+    <div class="section-header">
+      <h2>Gestione Rotte</h2>
+    </div>
+
+    <!-- Form Nuova Rotta -->
+    <div class="form-section">
+      <h3>Crea Nuova Rotta</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="routeNumber">Numero Rotta *</label>
+          <input
+            type="text"
+            id="routeNumber"
+            [(ngModel)]="routeForm.routeNumber"
+            class="form-control"
+            placeholder="es. RT001"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="departureAirport">Aeroporto Partenza *</label>
+          <select
+            id="departureAirport"
+            [(ngModel)]="routeForm.departureAirport"
+            class="form-control"
+          >
+            <option value="">Seleziona aeroporto</option>
+            <option *ngFor="let airport of airports" [value]="airport._id">
+              {{ airport.code }} - {{ airport.name }} ({{ airport.city }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="arrivalAirport">Aeroporto Arrivo *</label>
+          <select
+            id="arrivalAirport"
+            [(ngModel)]="routeForm.arrivalAirport"
+            class="form-control"
+          >
+            <option value="">Seleziona aeroporto</option>
+            <option *ngFor="let airport of airports" [value]="airport._id">
+              {{ airport.code }} - {{ airport.name }} ({{ airport.city }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="estimatedDuration">Durata Stimata (minuti) *</label>
+          <input
+            type="number"
+            id="estimatedDuration"
+            [(ngModel)]="routeForm.estimatedDuration"
+            class="form-control"
+            min="30"
+            placeholder="es. 120"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="economyPrice">Prezzo Economy (€) *</label>
+          <input
+            type="number"
+            id="economyPrice"
+            [(ngModel)]="routeForm.basePrices.economy"
+            class="form-control"
+            min="1"
+            step="0.01"
+            placeholder="es. 99.99"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="businessPrice">Prezzo Business (€) *</label>
+          <input
+            type="number"
+            id="businessPrice"
+            [(ngModel)]="routeForm.basePrices.business"
+            class="form-control"
+            min="1"
+            step="0.01"
+            placeholder="es. 199.99"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="firstClassPrice">Prezzo First Class (€) *</label>
+          <input
+            type="number"
+            id="firstClassPrice"
+            [(ngModel)]="routeForm.basePrices.firstClass"
+            class="form-control"
+            min="1"
+            step="0.01"
+            placeholder="es. 399.99"
+          />
+        </div>
+      </div>
+
+      <button
+        (click)="createRoute()"
+        class="btn btn-primary"
+        [disabled]="isCreatingRoute"
+      >
+        <span *ngIf="isCreatingRoute" class="spinner"></span>
+        {{ isCreatingRoute ? "Creazione in corso..." : "Crea Rotta" }}
+      </button>
+    </div>
+
+    <!-- Lista Rotte -->
+    <div class="data-section">
+      <h3>Le Tue Rotte ({{ routes.length }})</h3>
+
+      <div class="loading" *ngIf="isLoadingRoutes">
+        <div class="spinner"></div>
+        <p>Caricamento rotte...</p>
+      </div>
+
+      <div class="data-table" *ngIf="!isLoadingRoutes">
+        <table *ngIf="routes.length > 0">
+          <thead>
+            <tr>
+              <th>Numero</th>
+              <th>Partenza</th>
+              <th>Arrivo</th>
+              <th>Durata</th>
+              <th>Economy</th>
+              <th>Business</th>
+              <th>First Class</th>
+              <th>Stato</th>
+              <th>Creata il</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let route of routes">
+              <td class="route-number">{{ route.routeNumber }}</td>
+              <td>
+                <div class="airport-info">
+                  <strong>{{ route.departureAirport.code }}</strong>
+                  <small>{{ route.departureAirport.city }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="airport-info">
+                  <strong>{{ route.arrivalAirport.code }}</strong>
+                  <small>{{ route.arrivalAirport.city }}</small>
+                </div>
+              </td>
+              <td>{{ formatDuration(route.estimatedDuration) }}</td>
+              <td class="price">€{{ route.basePrices.economy }}</td>
+              <td class="price">€{{ route.basePrices.business }}</td>
+              <td class="price">€{{ route.basePrices.firstClass }}</td>
+              <td>
+                <span class="status" [class.active]="route.isActive">
+                  {{ route.isActive ? "Attiva" : "Inattiva" }}
+                </span>
+              </td>
+              <td>{{ formatDate(route.createdAt) }}</td>
+              <td class="actions">
+                <div class="action-info">
+                  <small>{{ getRouteFlightCount(route._id) }} voli</small>
+                </div>
+                <button
+                  class="btn btn-danger btn-sm"
+                  (click)="showDeleteRouteConfirm(route)"
+                  title="Elimina rotta e tutti i voli associati"
+                >
+                  🗑️ Elimina
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="no-data" *ngIf="routes.length === 0">
+          <p>Nessuna rotta creata ancora</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Content: Aerei -->
+  <div class="tab-content" *ngIf="activeTab === 'aircraft'">
+    <div class="section-header">
+      <h2>Gestione Aerei</h2>
+    </div>
+
+    <!-- Form Nuovo Aereo -->
+    <div class="form-section">
+      <h3>Registra Nuovo Aereo</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="registration">Registrazione *</label>
+          <input
+            type="text"
+            id="registration"
+            [(ngModel)]="aircraftForm.registration"
+            class="form-control"
+            placeholder="es. I-ABCD"
+            style="text-transform: uppercase"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="manufacturer">Produttore *</label>
+          <input
+            type="text"
+            id="manufacturer"
+            [(ngModel)]="aircraftForm.manufacturer"
+            class="form-control"
+            placeholder="es. Boeing"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="model">Modello *</label>
+          <input
+            type="text"
+            id="model"
+            [(ngModel)]="aircraftForm.model"
+            class="form-control"
+            placeholder="es. 737-800"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="economyCapacity">Posti Economy (15-40) *</label>
+          <input
+            type="number"
+            id="economyCapacity"
+            [(ngModel)]="aircraftForm.capacity.economy"
+            class="form-control"
+            min="15"
+            max="40"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="businessCapacity">Posti Business (15-40) *</label>
+          <input
+            type="number"
+            id="businessCapacity"
+            [(ngModel)]="aircraftForm.capacity.business"
+            class="form-control"
+            min="15"
+            max="40"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="firstClassCapacity">Posti First Class (15-40) *</label>
+          <input
+            type="number"
+            id="firstClassCapacity"
+            [(ngModel)]="aircraftForm.capacity.firstClass"
+            class="form-control"
+            min="15"
+            max="40"
+          />
+        </div>
+      </div>
+
+      <div class="capacity-summary">
+        <p>
+          <strong
+            >Capacità Totale:
+            {{
+              aircraftForm.capacity.economy +
+                aircraftForm.capacity.business +
+                aircraftForm.capacity.firstClass
+            }}
+            posti</strong
+          >
+        </p>
+      </div>
+
+      <button
+        (click)="createAircraft()"
+        class="btn btn-primary"
+        [disabled]="isCreatingAircraft"
+      >
+        <span *ngIf="isCreatingAircraft" class="spinner"></span>
+        {{
+          isCreatingAircraft ? "Registrazione in corso..." : "Registra Aereo"
+        }}
+      </button>
+    </div>
+
+    <!-- Lista Aerei -->
+    <div class="data-section">
+      <h3>La Tua Flotta ({{ aircraft.length }})</h3>
+
+      <div class="loading" *ngIf="isLoadingAircraft">
+        <div class="spinner"></div>
+        <p>Caricamento aerei...</p>
+      </div>
+
+      <div class="data-table" *ngIf="!isLoadingAircraft">
+        <table *ngIf="aircraft.length > 0">
+          <thead>
+            <tr>
+              <th>Registrazione</th>
+              <th>Aereo</th>
+              <th>Economy</th>
+              <th>Business</th>
+              <th>First Class</th>
+              <th>Totale</th>
+              <th>Stato</th>
+              <th>Registrato il</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let plane of aircraft">
+              <td class="registration">{{ plane.registration }}</td>
+              <td>
+                <div class="aircraft-info">
+                  <strong>{{ plane.manufacturer }} {{ plane.model }}</strong>
+                </div>
+              </td>
+              <td class="capacity">{{ plane.capacity.economy }}</td>
+              <td class="capacity">{{ plane.capacity.business }}</td>
+              <td class="capacity">{{ plane.capacity.firstClass }}</td>
+              <td class="total-capacity">{{ getTotalCapacity(plane) }}</td>
+              <td>
+                <span class="status" [class.active]="plane.isActive">
+                  {{ plane.isActive ? "Attivo" : "Inattivo" }}
+                </span>
+              </td>
+              <td>{{ formatDate(plane.createdAt) }}</td>
+              <td class="actions">
+                <div class="action-info">
+                  <small>{{ getAircraftFlightCount(plane._id) }} voli</small>
+                </div>
+                <button
+                  class="btn btn-danger btn-sm"
+                  (click)="showDeleteAircraftConfirm(plane)"
+                  title="Elimina aereo e tutti i voli associati"
+                >
+                  🗑️ Elimina
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="no-data" *ngIf="aircraft.length === 0">
+          <p>Nessun aereo registrato ancora</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Content: Voli -->
+  <div class="tab-content" *ngIf="activeTab === 'flights'">
+    <div class="section-header">
+      <h2>Gestione Voli</h2>
+    </div>
+
+    <!-- Form Nuovo Volo -->
+    <div class="form-section">
+      <h3>Programma Nuovo Volo</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="flightNumber">Numero Volo *</label>
+          <input
+            type="text"
+            id="flightNumber"
+            [(ngModel)]="flightForm.flightNumber"
+            class="form-control"
+            placeholder="es. AZ123"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="route">Rotta *</label>
+          <select
+            id="route"
+            [(ngModel)]="flightForm.route"
+            class="form-control"
+            (change)="updateArrivalTime()"
+          >
+            <option value="">Seleziona rotta</option>
+            <option *ngFor="let route of routes" [value]="route._id">
+              {{ route.routeNumber }} - {{ route.departureAirport.code }} →
+              {{ route.arrivalAirport.code }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="aircraft">Aereo *</label>
+          <select
+            id="aircraft"
+            [(ngModel)]="flightForm.aircraft"
+            class="form-control"
+          >
+            <option value="">Seleziona aereo</option>
+            <option *ngFor="let plane of aircraft" [value]="plane._id">
+              {{ plane.registration }} - {{ plane.manufacturer }}
+              {{ plane.model }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="departureTime">Orario Partenza *</label>
+          <input
+            type="datetime-local"
+            id="departureTime"
+            [(ngModel)]="flightForm.departureTime"
+            class="form-control"
+            (change)="updateArrivalTime()"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="arrivalTime">Orario Arrivo *</label>
+          <input
+            type="datetime-local"
+            id="arrivalTime"
+            [(ngModel)]="flightForm.arrivalTime"
+            class="form-control"
+            readonly
+          />
+        </div>
+      </div>
+
+      <!-- Moltiplicatori Prezzo -->
+      <div class="price-multipliers">
+        <h4>Moltiplicatori Prezzo</h4>
+        <div class="multiplier-grid">
+          <div class="form-group">
+            <label for="economyMultiplier"
+              >Economy (x{{ flightForm.priceMultipliers.economy }})</label
+            >
+            <input
+              type="range"
+              id="economyMultiplier"
+              [(ngModel)]="flightForm.priceMultipliers.economy"
+              class="range-control"
+              min="0.5"
+              max="2.0"
+              step="0.1"
+            />
+            <span class="multiplier-value"
+              >{{ flightForm.priceMultipliers.economy }}x</span
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="businessMultiplier"
+              >Business (x{{ flightForm.priceMultipliers.business }})</label
+            >
+            <input
+              type="range"
+              id="businessMultiplier"
+              [(ngModel)]="flightForm.priceMultipliers.business"
+              class="range-control"
+              min="0.5"
+              max="2.0"
+              step="0.1"
+            />
+            <span class="multiplier-value"
+              >{{ flightForm.priceMultipliers.business }}x</span
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="firstClassMultiplier"
+              >First Class (x{{
+                flightForm.priceMultipliers.firstClass
+              }})</label
+            >
+            <input
+              type="range"
+              id="firstClassMultiplier"
+              [(ngModel)]="flightForm.priceMultipliers.firstClass"
+              class="range-control"
+              min="0.5"
+              max="2.0"
+              step="0.1"
+            />
+            <span class="multiplier-value"
+              >{{ flightForm.priceMultipliers.firstClass }}x</span
+            >
+          </div>
+        </div>
+
+        <!-- Anteprima Prezzi -->
+        <div class="price-preview" *ngIf="flightForm.route">
+          <h5>Anteprima Prezzi:</h5>
+          <div
+            class="preview-prices"
+            *ngIf="getRouteById(flightForm.route) as selectedRoute"
+          >
+            <span class="price-item economy">
+              Economy: €{{
+                (
+                  selectedRoute.basePrices.economy *
+                  flightForm.priceMultipliers.economy
+                ).toFixed(2)
+              }}
+            </span>
+            <span class="price-item business">
+              Business: €{{
+                (
+                  selectedRoute.basePrices.business *
+                  flightForm.priceMultipliers.business
+                ).toFixed(2)
+              }}
+            </span>
+            <span class="price-item first-class">
+              First Class: €{{
+                (
+                  selectedRoute.basePrices.firstClass *
+                  flightForm.priceMultipliers.firstClass
+                ).toFixed(2)
+              }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        (click)="createFlight()"
+        class="btn btn-primary"
+        [disabled]="isCreatingFlight"
+      >
+        <span *ngIf="isCreatingFlight" class="spinner"></span>
+        {{ isCreatingFlight ? "Programmazione in corso..." : "Programma Volo" }}
+      </button>
+    </div>
+
+    <!-- Lista Voli -->
+    <div class="data-section">
+      <h3>I Tuoi Voli ({{ flights.length }})</h3>
+
+      <div class="loading" *ngIf="isLoadingFlights">
+        <div class="spinner"></div>
+        <p>Caricamento voli...</p>
+      </div>
+
+      <div class="data-table" *ngIf="!isLoadingFlights">
+        <table *ngIf="flights.length > 0">
+          <thead>
+            <tr>
+              <th>Numero Volo</th>
+              <th>Rotta</th>
+              <th>Aereo</th>
+              <th>Partenza</th>
+              <th>Arrivo</th>
+              <th>Stato</th>
+              <th>Posti Disponibili</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let flight of flights">
+              <td class="flight-number">{{ flight.flightNumber }}</td>
+              <td>
+                <div class="route-info">
+                  <strong
+                    >{{ flight.route.departureAirport.code }} →
+                    {{ flight.route.arrivalAirport.code }}</strong
+                  >
+                  <small>{{ flight.route.routeNumber }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="aircraft-info">
+                  <strong>{{ flight.aircraft.registration }}</strong>
+                  <small
+                    >{{ flight.aircraft.manufacturer }}
+                    {{ flight.aircraft.model }}</small
+                  >
+                </div>
+              </td>
+              <td>{{ formatDateTime(flight.departureTime) }}</td>
+              <td>{{ formatDateTime(flight.arrivalTime) }}</td>
+              <td>
+                <span class="flight-status" [ngClass]="flight.status">
+                  {{ flight.status }}
+                </span>
+              </td>
+              <td>
+                <div class="seats-info">
+                  <span class="seat-class economy"
+                    >E: {{ flight.availableSeats.economy }}</span
+                  >
+                  <span class="seat-class business"
+                    >B: {{ flight.availableSeats.business }}</span
+                  >
+                  <span class="seat-class first-class"
+                    >F: {{ flight.availableSeats.firstClass }}</span
+                  >
+                </div>
+              </td>
+              <td class="actions">
+                <div class="action-info">
+                  <small
+                    >~{{ getFlightPassengerEstimate(flight) }} passeggeri</small
+                  >
+                </div>
+                <button
+                  class="btn btn-danger btn-sm"
+                  (click)="showDeleteFlightConfirm(flight)"
+                  title="Elimina volo e cancella tutti i biglietti"
+                >
+                  🗑️ Elimina
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="no-data" *ngIf="flights.length === 0">
+          <p>Nessun volo programmato ancora</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DIALOGS DI CONFERMA ELIMINAZIONE ==================== -->
+
+  <!-- Dialog Conferma Eliminazione Rotta -->
+  <div
+    class="modal-overlay"
+    *ngIf="confirmDeleteRoute"
+    (click)="cancelDeleteRoute()"
+  >
+    <div class="modal-content danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>⚠️ Conferma Eliminazione Rotta</h3>
+        <button class="close-btn" (click)="cancelDeleteRoute()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="warning-info">
+          <p><strong>Stai per eliminare la rotta:</strong></p>
+          <div class="item-info">
+            <h4>{{ confirmDeleteRoute.routeNumber }}</h4>
+            <p>
+              {{ confirmDeleteRoute.departureAirport.code }} ({{
+                confirmDeleteRoute.departureAirport.city
+              }}) → {{ confirmDeleteRoute.arrivalAirport.code }} ({{
+                confirmDeleteRoute.arrivalAirport.city
+              }})
+            </p>
+          </div>
+        </div>
+
+        <div class="cascade-warning">
+          <h4>🔥 ATTENZIONE: Eliminazione a Cascata</h4>
+          <p>Eliminando questa rotta verranno automaticamente eliminati:</p>
+          <ul>
+            <li>
+              <strong
+                >{{ getRouteFlightCount(confirmDeleteRoute._id) }} voli</strong
+              >
+              associati a questa rotta
+            </li>
+            <li>
+              <strong>Tutti i biglietti</strong> prenotati per questi voli
+            </li>
+            <li>
+              <strong>Tutti i passeggeri</strong> verranno danneggiati dalla
+              cancellazione
+            </li>
+          </ul>
+          <p class="danger-note">
+            ⚠️ <strong>Questa azione è IRREVERSIBILE!</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="cancelDeleteRoute()">
+          Annulla
+        </button>
+        <button
+          class="btn btn-danger"
+          (click)="confirmDeleteRouteAction()"
+          [disabled]="isDeletingRoute"
+        >
+          <span *ngIf="isDeletingRoute" class="spinner"></span>
+          {{
+            isDeletingRoute ? "Eliminazione..." : "🗑️ Elimina Definitivamente"
+          }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog Conferma Eliminazione Aereo -->
+  <div
+    class="modal-overlay"
+    *ngIf="confirmDeleteAircraft"
+    (click)="cancelDeleteAircraft()"
+  >
+    <div class="modal-content danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>⚠️ Conferma Eliminazione Aereo</h3>
+        <button class="close-btn" (click)="cancelDeleteAircraft()">
+          &times;
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="warning-info">
+          <p><strong>Stai per eliminare l'aereo:</strong></p>
+          <div class="item-info">
+            <h4>{{ confirmDeleteAircraft.registration }}</h4>
+            <p>
+              {{ confirmDeleteAircraft.manufacturer }}
+              {{ confirmDeleteAircraft.model }}
+            </p>
+            <p>
+              Capacità: {{ getTotalCapacity(confirmDeleteAircraft) }} posti
+              totali
+            </p>
+          </div>
+        </div>
+
+        <div class="cascade-warning">
+          <h4>🔥 ATTENZIONE: Eliminazione a Cascata</h4>
+          <p>Eliminando questo aereo verranno automaticamente eliminati:</p>
+          <ul>
+            <li>
+              <strong
+                >{{
+                  getAircraftFlightCount(confirmDeleteAircraft._id)
+                }}
+                voli</strong
+              >
+              che usano questo aereo
+            </li>
+            <li>
+              <strong>Tutti i biglietti</strong> prenotati per questi voli
+            </li>
+            <li>
+              <strong>Tutti i passeggeri</strong> verranno danneggiati dalla
+              cancellazione
+            </li>
+          </ul>
+          <p class="danger-note">
+            ⚠️ <strong>Questa azione è IRREVERSIBILE!</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="cancelDeleteAircraft()">
+          Annulla
+        </button>
+        <button
+          class="btn btn-danger"
+          (click)="confirmDeleteAircraftAction()"
+          [disabled]="isDeletingAircraft"
+        >
+          <span *ngIf="isDeletingAircraft" class="spinner"></span>
+          {{
+            isDeletingAircraft
+              ? "Eliminazione..."
+              : "🗑️ Elimina Definitivamente"
+          }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog Conferma Eliminazione Volo -->
+  <div
+    class="modal-overlay"
+    *ngIf="confirmDeleteFlight"
+    (click)="cancelDeleteFlight()"
+  >
+    <div class="modal-content danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>⚠️ Conferma Eliminazione Volo</h3>
+        <button class="close-btn" (click)="cancelDeleteFlight()">
+          &times;
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="warning-info">
+          <p><strong>Stai per eliminare il volo:</strong></p>
+          <div class="item-info">
+            <h4>{{ confirmDeleteFlight.flightNumber }}</h4>
+            <p>
+              {{ confirmDeleteFlight.route.departureAirport.code }} →
+              {{ confirmDeleteFlight.route.arrivalAirport.code }}
+            </p>
+            <p>{{ formatDateTime(confirmDeleteFlight.departureTime) }}</p>
+            <p>
+              Aereo: {{ confirmDeleteFlight.aircraft.registration }} ({{
+                confirmDeleteFlight.aircraft.model
+              }})
+            </p>
+          </div>
+        </div>
+
+        <div class="cascade-warning">
+          <h4>🔥 ATTENZIONE: Eliminazione Biglietti</h4>
+          <p>Eliminando questo volo verranno automaticamente eliminati:</p>
+          <ul>
+            <li>
+              <strong>Tutti i biglietti</strong> prenotati per questo volo
+            </li>
+            <li>
+              <strong
+                >~{{
+                  getFlightPassengerEstimate(confirmDeleteFlight)
+                }}
+                passeggeri</strong
+              >
+              verranno danneggiati dalla cancellazione
+            </li>
+          </ul>
+          <p class="info-note">
+            ℹ️ La rotta e l'aereo rimarranno disponibili per altri voli.
+          </p>
+          <p class="danger-note">
+            ⚠️ <strong>Questa azione è IRREVERSIBILE!</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="cancelDeleteFlight()">
+          Annulla
+        </button>
+        <button
+          class="btn btn-danger"
+          (click)="confirmDeleteFlightAction()"
+          [disabled]="isDeletingFlight"
+        >
+          <span *ngIf="isDeletingFlight" class="spinner"></span>
+          {{
+            isDeletingFlight ? "Eliminazione..." : "🗑️ Elimina Definitivamente"
+          }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,317 @@
+<div class="dashboard-container">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <h1 *ngIf="isAdmin">Dashboard Amministratore</h1>
+    <h1 *ngIf="isUser">I Miei Biglietti</h1>
+    <button (click)="logout()" class="btn btn-logout">Logout</button>
+  </div>
+
+  <!-- Messaggi -->
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+  
+  <div class="alert alert-success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <!-- Dashboard Amministratore -->
+  <div *ngIf="isAdmin">
+    <!-- Sezione Invito Compagnie Aeree -->
+    <div class="dashboard-section">
+      <h2>Invita Compagnia Aerea</h2>
+      <div class="invite-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inviteEmail">Email *</label>
+            <input 
+              type="email" 
+              id="inviteEmail"
+              [(ngModel)]="inviteForm.email"
+              class="form-control"
+              placeholder="esempio@airline.com">
+          </div>
+          
+          <div class="form-group">
+            <label for="companyName">Nome Compagnia *</label>
+            <input 
+              type="text" 
+              id="companyName"
+              [(ngModel)]="inviteForm.companyName"
+              class="form-control"
+              placeholder="es. Alitalia">
+          </div>
+          
+          <div class="form-group">
+            <label for="companyCode">Codice Compagnia *</label>
+            <input 
+              type="text" 
+              id="companyCode"
+              [(ngModel)]="inviteForm.companyCode"
+              class="form-control"
+              placeholder="es. AZ">
+          </div>
+        </div>
+        
+        <button 
+          (click)="inviteAirline()" 
+          class="btn btn-primary"
+          [disabled]="isInviting">
+          <span *ngIf="isInviting" class="spinner"></span>
+          {{ isInviting ? 'Invito in corso...' : 'Invia Invito' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Sezione Gestione Utenti -->
+    <div class="dashboard-section">
+      <h2>Gestione Utenti</h2>
+      
+      <div class="users-tabs">
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab === 'passengers'"
+          (click)="activeTab = 'passengers'">
+          Passeggeri ({{ passengers.length }})
+        </button>
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab === 'airlines'"
+          (click)="activeTab = 'airlines'">
+          Compagnie Aeree ({{ airlines.length }})
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading" *ngIf="isLoadingUsers">
+        <div class="spinner"></div>
+        <p>Caricamento utenti...</p>
+      </div>
+
+      <!-- Tab Passeggeri -->
+      <div class="tab-content" *ngIf="activeTab === 'passengers' && !isLoadingUsers">
+        <div class="users-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Data di Nascita</th>
+                <th>Nazionalità</th>
+                <th>Passaporto</th>
+                <th>Data Registrazione</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of passengers">
+                <td>{{ user.firstName }} {{ user.lastName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.dateOfBirth ? formatDate(user.dateOfBirth) : '-' }}</td>
+                <td>{{ user.nationality || '-' }}</td>
+                <td>{{ user.passportNumber || '-' }}</td>
+                <td>{{ formatDate(user.createdAt) }}</td>
+                <td>
+                  <button 
+                    (click)="deleteUser(user._id, 'passeggero')"
+                    class="btn btn-danger btn-sm">
+                    Elimina
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          
+          <div class="no-data" *ngIf="passengers.length === 0">
+            <p>Nessun passeggero registrato</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Compagnie Aeree -->
+      <div class="tab-content" *ngIf="activeTab === 'airlines' && !isLoadingUsers">
+        <div class="users-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Compagnia</th>
+                <th>Codice</th>
+                <th>Password Temporanea</th>
+                <th>Data Registrazione</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of airlines">
+                <td>{{ user.firstName }} {{ user.lastName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.companyName || '-' }}</td>
+                <td>{{ user.companyCode || '-' }}</td>
+                <td>
+                  <span 
+                    class="temp-password" 
+                    [class.active]="user.isTempPassword">
+                    {{ user.isTempPassword ? 'Sì' : 'No' }}
+                  </span>
+                </td>
+                <td>{{ formatDate(user.createdAt) }}</td>
+                <td>
+                  <button 
+                    (click)="deleteUser(user._id, 'compagnia aerea')"
+                    class="btn btn-danger btn-sm">
+                    Elimina
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          
+          <div class="no-data" *ngIf="airlines.length === 0">
+            <p>Nessuna compagnia aerea registrata</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Utente -->
+  <div *ngIf="isUser">
+    <div class="dashboard-section">
+      <div class="tickets-header">
+        <h2>I Tuoi Biglietti</h2>
+        <button (click)="loadMyTickets()" class="btn btn-secondary" [disabled]="isLoadingTickets">
+          <span *ngIf="isLoadingTickets" class="spinner"></span>
+          {{ isLoadingTickets ? 'Caricamento...' : 'Aggiorna' }}
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading" *ngIf="isLoadingTickets">
+        <div class="spinner"></div>
+        <p>Caricamento biglietti...</p>
+      </div>
+
+      <!-- Lista Biglietti -->
+      <div class="tickets-grid" *ngIf="!isLoadingTickets">
+        <div class="ticket-card" *ngFor="let ticket of tickets" [class]="getStatusClass(ticket.status)">
+          <div class="ticket-header">
+            <div class="ticket-number">
+              <strong>{{ ticket.ticketNumber }}</strong>
+            </div>
+            <div class="ticket-status">
+              <span class="status-badge" [class]="getStatusClass(ticket.status)">
+                {{ getStatusLabel(ticket.status) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="ticket-content">
+            <div class="flight-info">
+              <div class="flight-route">
+                <div class="departure">
+                  <span class="airport-code">{{ ticket.flight.route.departureAirport.code || 'N/A' }}</span>
+                  <span class="city">{{ ticket.flight.route.departureAirport.city || 'N/A' }}</span>
+                  <span class="time">{{ ticket.flight.departureTime | date: 'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                <div class="flight-arrow">→</div>
+                <div class="arrival">
+                  <span class="airport-code">{{ ticket.flight.route.arrivalAirport.code || 'N/A' }}</span>
+                  <span class="city">{{ ticket.flight.route.arrivalAirport.city || 'N/A' }}</span>
+                  <span class="time">{{ ticket.flight.arrivalTime | date: 'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+              </div>
+              
+              <div class="flight-details">
+                <div class="detail">
+                  <span class="label">Volo:</span>
+                  <span class="value">{{ ticket.flight.flightNumber || 'N/A' }}</span>
+                </div>
+                <div class="detail">
+                  <span class="label">Compagnia:</span>
+                  <span class="value">{{ ticket.flight.route.airline?.companyName || 'N/A' }}</span>
+                </div>
+                <div class="detail">
+                  <span class="label">Classe:</span>
+                  <span class="value">{{ getClassLabel(ticket.class) }}</span>
+                </div>
+                <div class="detail">
+                  <span class="label">Posto:</span>
+                  <span class="value">{{ ticket.seat.seatNumber || 'N/A' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="passenger-info">
+              <h4>Passeggero</h4>
+              <div class="passenger-details">
+                <div class="detail">
+                  <span class="label">Nome:</span>
+                  <span class="value">{{ ticket.passengerInfo.firstName || 'N/A' }} {{ ticket.passengerInfo.lastName || '' }}</span>
+                </div>
+                <div class="detail">
+                  <span class="label">Passaporto:</span>
+                  <span class="value">{{ ticket.passengerInfo.passportNumber || 'N/A' }}</span>
+                </div>
+                <div class="detail">
+                  <span class="label">Nazionalità:</span>
+                  <span class="value">{{ ticket.passengerInfo.nationality || 'N/A' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pricing-info">
+              <div class="price-breakdown">
+                <div class="price-item">
+                  <span class="label">Prezzo base:</span>
+                  <span class="value">€{{ ticket.price || 0 }}</span>
+                </div>
+                <div class="price-item" *ngIf="ticket.extraCosts.additionalBaggage > 0">
+                  <span class="label">Bagaglio extra:</span>
+                  <span class="value">€{{ ticket.extraCosts.additionalBaggage || 0 }}</span>
+                </div>
+                <div class="price-item" *ngIf="ticket.extraCosts.extraLegroom > 0">
+                  <span class="label">Spazio extra:</span>
+                  <span class="value">€{{ ticket.extraCosts.extraLegroom || 0 }}</span>
+                </div>
+                <div class="price-item" *ngIf="ticket.extraCosts.priorityBoarding > 0">
+                  <span class="label">Imbarco prioritario:</span>
+                  <span class="value">€{{ ticket.extraCosts.priorityBoarding || 0 }}</span>
+                </div>
+                <div class="price-item" *ngIf="ticket.extraCosts.mealService > 0">
+                  <span class="label">Servizio pasti:</span>
+                  <span class="value">€{{ ticket.extraCosts.mealService || 0 }}</span>
+                </div>
+                <div class="price-total">
+                  <span class="label">Totale:</span>
+                  <span class="value"><strong>€{{ ticket.totalPrice || 0 }}</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ticket-footer">
+            <div class="purchase-date">
+              Acquistato il {{ ticket.purchaseDate | date: 'dd/MM/yyyy HH:mm' }}
+            </div>
+            <div class="ticket-actions" *ngIf="ticket.status === 'confirmed'">
+              <button (click)="cancelTicket(ticket._id)" class="btn btn-danger btn-sm">
+                Cancella Biglietto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nessun biglietto -->
+        <div class="no-tickets" *ngIf="tickets.length === 0">
+          <div class="no-tickets-content">
+            <h3>Nessun biglietto trovato</h3>
+            <p>Non hai ancora prenotato nessun volo.</p>
+            <a routerLink="/" class="btn btn-primary">Cerca Voli</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> 

@@ -1,0 +1,88 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" (click)="goToHome()"> FlightApp </a>
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#navbarNav"
+      aria-controls="navbarNav"
+      aria-expanded="false"
+      aria-label="Toggle navigation"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <!-- Menu quando NON loggato -->
+      <ul class="navbar-nav ms-auto" *ngIf="!isLoggedIn">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/login"> Accedi </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/register"> Registrati </a>
+        </li>
+      </ul>
+
+      <!-- Menu quando loggato -->
+      <div class="navbar-nav ms-auto" *ngIf="isLoggedIn">
+        <div
+          class="nav-item dropdown user-dropdown"
+          [class.show]="showUserMenu"
+        >
+          <button
+            class="nav-link dropdown-toggle user-menu-toggle btn btn-link"
+            type="button"
+            (click)="toggleUserMenu()"
+            aria-expanded="false"
+          >
+            <div class="user-info">
+              <div class="user-avatar"></div>
+              <div class="user-details">
+                <div class="user-name">{{ getUserDisplayName() }}</div>
+                <div class="user-role">{{ getRoleDisplayName() }}</div>
+              </div>
+            </div>
+          </button>
+
+          <ul
+            class="dropdown-menu dropdown-menu-end"
+            [class.show]="showUserMenu"
+            (click)="$event.stopPropagation()"
+          >
+            <li>
+              <div class="dropdown-header">
+                <div class="user-info-header">
+                  <strong>{{ getUserDisplayName() }}</strong>
+                  <small class="text-muted">{{ getRoleDisplayName() }}</small>
+                  <small class="text-muted d-block">{{
+                    userData?.email
+                  }}</small>
+                </div>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+              <button class="dropdown-item" (click)="goToDashboard()">
+                Dashboard
+              </button>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+              <a class="dropdown-item text-danger" (click)="logout()">
+                Logout
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Overlay per chiudere il menu -->
+<div
+  class="dropdown-overlay"
+  *ngIf="showUserMenu"
+  (click)="closeUserMenu()"
+></div>
